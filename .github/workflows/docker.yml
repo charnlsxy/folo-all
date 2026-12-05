@@ -1,0 +1,70 @@
+name: docker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      public_origin:
+        description: "Public origin of the deployment, e.g. http://203.0.113.10:8080"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: Folo-dev/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: Folo-dev/pnpm-lock.yaml
+
+      - name: Build web client
+        working-directory: Folo-dev
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+          PUBLIC_ORIGIN: ${{ inputs.public_origin || vars.PUBLIC_ORIGIN }}
+        run: |
+          if [ -z "$PUBLIC_ORIGIN" ]; then
+            echo "::error::Set the repo variable PUBLIC_ORIGIN, e.g. http://203.0.113.10:8080"
+            exit 1
+          fi
+          pnpm install --frozen-lockfile
+          printf 'VITE_API_URL=%s\nVITE_WEB_URL=%s\nVITE_BUILD_TYPE=production\n' \
+            "$PUBLIC_ORIGIN" "$PUBLIC_ORIGIN" > apps/desktop/.env
+          pnpm build:web
+          cp -r apps/desktop/out/web ../folo-server/public
+
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./folo-server
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,19 @@
+services:
+  folo:
+    image: ghcr.io/charnlsxy/folo-all:latest
+    restart: unless-stopped
+    ports:
+      - "8080:3000"
+    mem_limit: 512m
+    environment:
+      RSSHUB_BASE_URL: ${RSSHUB_BASE_URL:-http://119.29.135.152:1200}
+      RSSHUB_ACCESS_KEY: ${RSSHUB_ACCESS_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_MODELS: ${AI_MODELS:-gpt-4o-mini}
+      FEED_REFRESH_MINUTES: ${FEED_REFRESH_MINUTES:-15}
+      USER_HANDLE: ${USER_HANDLE:-local}
+      USER_PASSWORD: ${USER_PASSWORD:-folo}
+    volumes:
+      - ./data:/data
