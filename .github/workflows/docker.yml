@@ -45,6 +45,8 @@ jobs:
             "$ORIGIN" "$ORIGIN" > apps/desktop/.env
           pnpm build:web
           cp -r apps/desktop/out/web ../folo-server/public
+          test -s ../folo-server/public/index.html
+          echo "web bundle: $(du -sh ../folo-server/public | cut -f1), $(find ../folo-server/public -type f | wc -l) files"
 
       - name: Image name
         id: image
