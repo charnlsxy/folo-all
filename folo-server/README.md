@@ -47,7 +47,7 @@ curl http://localhost:3000/better-auth/get-session
 |---|---|---|
 | `PORT` / `HOST` | 监听地址 | `3000` / `0.0.0.0` |
 | `USER_HANDLE` / `USER_NAME` / `USER_EMAIL` / `USER_PASSWORD` | 本地账号信息 | `local` / ... |
-| `RSSHUB_BASE_URL` | 你的自建 RSSHub 地址 | `http://119.29.135.152:1200` |
+| `RSSHUB_BASE_URL` | 你的自建 RSSHub 地址 | `http://localhost:1200` |
 | `RSSHUB_ACCESS_KEY` | RSSHub 访问密钥（若设置了 ACCESS_KEY） | 空 |
 | `FEED_REFRESH_MINUTES` | 自动刷新间隔（0=关闭） | `15` |
 | `AI_BASE_URL` | OpenAI 兼容 API 根地址（含 `/v1`） | `https://api.openai.com/v1` |
