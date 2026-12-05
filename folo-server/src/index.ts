@@ -4,6 +4,7 @@ import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import type { Context } from 'hono';
 import { logger as requestLogger } from 'hono/logger';
 
 import { config } from './config.js';
@@ -72,11 +73,30 @@ app.use('*', requestLogger());
 const publicDir = process.env.PUBLIC_DIR || './public';
 const indexHtmlPath = path.join(publicDir, 'index.html');
 const hasWebClient = fs.existsSync(indexHtmlPath);
+const publicOrigin = (process.env.PUBLIC_ORIGIN || '').replace(/\/$/, '');
+
+// The web bundle reads VITE_API_URL from globalThis.__followEnv at runtime, so a single
+// image works on any host: rewrite the injected payload to the origin actually served.
+function renderIndex(c: Context) {
+  const forwardedHost = c.req.header('x-forwarded-host');
+  const origin =
+    publicOrigin ||
+    (forwardedHost
+      ? `${c.req.header('x-forwarded-proto') || 'http'}://${forwardedHost}`
+      : new URL(c.req.url).origin);
+  const html = fs
+    .readFileSync(indexHtmlPath, 'utf8')
+    .replace(
+      /injectEnv\(\{[\s\S]*?\}\)/,
+      `injectEnv(${JSON.stringify({ VITE_API_URL: origin, VITE_WEB_URL: origin })})`,
+    );
+  return c.html(html);
+}
 
 // Health
 app.get('/healthz', (c) => okPlain(c, { status: 'ok' }));
 app.get('/', (c) => {
-  if (hasWebClient) return c.html(fs.readFileSync(indexHtmlPath, 'utf8'));
+  if (hasWebClient) return renderIndex(c);
   return c.json({
     name: 'folo-server',
     version: '0.1.0',
@@ -110,7 +130,7 @@ if (hasWebClient) {
   // fall through to the catch-all so unimplemented endpoints still answer JSON.
   app.get('*', (c, next) => {
     if (!c.req.header('accept')?.includes('text/html')) return next();
-    return c.html(fs.readFileSync(indexHtmlPath, 'utf8'));
+    return renderIndex(c);
   });
 }
 

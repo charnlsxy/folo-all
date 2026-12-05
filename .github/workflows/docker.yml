@@ -37,13 +37,12 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
           PUBLIC_ORIGIN: ${{ inputs.public_origin || vars.PUBLIC_ORIGIN }}
         run: |
-          if [ -z "$PUBLIC_ORIGIN" ]; then
-            echo "::error::Set the repo variable PUBLIC_ORIGIN, e.g. http://203.0.113.10:8080"
-            exit 1
-          fi
           pnpm install --frozen-lockfile
+          # Placeholder only: the server rewrites __followEnv to the real origin per
+          # request, so this bundle is not tied to any particular host.
+          ORIGIN="${PUBLIC_ORIGIN:-http://localhost:3000}"
           printf 'VITE_API_URL=%s\nVITE_WEB_URL=%s\nVITE_BUILD_TYPE=production\n' \
-            "$PUBLIC_ORIGIN" "$PUBLIC_ORIGIN" > apps/desktop/.env
+            "$ORIGIN" "$ORIGIN" > apps/desktop/.env
           pnpm build:web
           cp -r apps/desktop/out/web ../folo-server/public
 
